@@ -1,0 +1,22 @@
+# Dependencies (recreated by `npm install`)
+node_modules/
+
+# Secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+
+# Private study notes and build spec
+learned-with-me/
+event-ticketing-spec.md
+
+# Logs and editor/OS clutter
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
