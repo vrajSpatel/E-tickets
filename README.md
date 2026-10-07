@@ -14,8 +14,10 @@ TODO
 
 ## Tech stack
 
-- **Client:** React (Vite), Tailwind CSS
+- **Client:** React (Vite), React Router, Tailwind CSS
 - **Server:** Node.js, Express, MongoDB with Mongoose
+- **Auth:** bcrypt password hashing, JWT in an httpOnly cookie
+- **Validation:** Zod
 
 ## Quick start
 
@@ -40,6 +42,7 @@ Set in `server/.env` (see [`server/.env.example`](server/.env.example)).
 | `PORT` | Port the API listens on | `4000` |
 | `MONGODB_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/event-ticketing` |
 | `NODE_ENV` | `development` or `production` | `development` |
+| `JWT_SECRET` | Signs login tokens. Use a long random value in production | required |
 
 ## Project structure
 

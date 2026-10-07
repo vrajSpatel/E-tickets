@@ -17,5 +17,6 @@ export function errorHandler(err, req, res, next) {
 
   res.status(status).json({
     error: status === 500 ? 'Something went wrong' : err.message,
+    fields: err.fields,
   });
 }

@@ -1,5 +1,7 @@
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import healthRoutes from './routes/health.js';
+import authRoutes from './routes/auth.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 // Builds the Express app without starting it, so tests can use it too.
@@ -8,8 +10,11 @@ export function createApp() {
 
   // Parse JSON request bodies into req.body
   app.use(express.json());
+  // Parse the Cookie header into req.cookies (the login token lives there)
+  app.use(cookieParser());
 
   app.use('/api/health', healthRoutes);
+  app.use('/api/auth', authRoutes);
 
   app.use('/api', notFound);
   app.use(errorHandler);
