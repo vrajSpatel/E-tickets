@@ -3,12 +3,13 @@ import { Event } from '../models/Event.js';
 import { Order } from '../models/Order.js';
 import { Ticket } from '../models/Ticket.js';
 import { confirmPayment } from './paymentService.js';
+import { sendTicketEmail } from './emailService.js';
 import { HttpError } from '../utils/httpError.js';
 
 // The whole purchase, in order:
 // validate (done by the route) → reserve tickets atomically → create a pending order
-// → payment (mock) → fulfillOrder. If anything after the reservation fails, the
-// reserved tickets are given back so they aren't lost.
+// → payment (mock) → fulfillOrder → send the email. If anything between the reservation
+// and fulfillment fails, the reserved tickets are given back so they aren't lost.
 export async function purchaseTickets({ eventId, buyerName, buyerEmail, quantity }) {
   // One atomic, conditional update: it only matches if there are enough tickets
   // left at this exact moment, and takes them in the same step. Two buyers can
@@ -28,6 +29,7 @@ export async function purchaseTickets({ eventId, buyerName, buyerEmail, quantity
   }
 
   let order;
+  let fulfillment;
   try {
     order = await Order.create({
       event: event._id,
@@ -43,10 +45,19 @@ export async function purchaseTickets({ eventId, buyerName, buyerEmail, quantity
       throw new HttpError(402, 'Payment failed. You have not been charged.');
     }
 
-    await fulfillOrder(order._id);
+    fulfillment = await fulfillOrder(order._id);
   } catch (err) {
     await releaseReservation(event._id, quantity, order?._id);
     throw err;
+  }
+
+  // The purchase is complete. The email is sent in the background: the buyer doesn't
+  // wait for it, and if it fails we only log it. The tickets are already valid and on
+  // the confirmation page, so an email problem must never undo the purchase.
+  if (fulfillment.created) {
+    sendTicketEmail(order._id).catch((err) => {
+      console.error(`Email: could not send tickets for order ${order._id}:`, err.message);
+    });
   }
 
   return order;

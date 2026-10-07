@@ -75,6 +75,17 @@ Buyer          Our client            Our server                         Stripe
 
 To do: run MongoDB as a replica set (MongoDB Atlas always is; locally, `mongod --replSet`) and wrap both writes in a transaction (`mongoose.startSession()` + `session.withTransaction(...)`), so they succeed or fail together. A simpler alternative is a small repair job that finds paid orders with fewer tickets than `quantity` and inserts the missing numbers (safe thanks to the unique index).
 
+## Reliable email delivery
+
+The ticket email is sent in the background right after the purchase ([server/src/services/orderService.js](server/src/services/orderService.js)). If sending fails (SMTP down, network error), the error is logged and the email is **not retried**. The buyer still has their tickets on the confirmation page, but never gets the email.
+
+To do:
+
+- Record the outcome on the order (`emailSentAt`, `emailError`).
+- Send through a job queue with retries and backoff (for example BullMQ with Redis, or a MongoDB-backed queue like Agenda), so a temporary SMTP failure is retried and survives a server restart.
+- Add a "Resend tickets" button for organizers on the attendee list.
+- In production, use a transactional email provider (Postmark, SendGrid, Amazon SES, Resend...) over SMTP, with SPF/DKIM set up for the sending domain so emails don't land in spam.
+
 ## Event time zones
 
 Event times are stored as exact instants (UTC) and shown in each **viewer's** local time zone. That's correct when the organizer, buyers and venue share a time zone, which is the case for local club events. A buyer in another country would see the start time converted to their own clock.
@@ -83,10 +94,11 @@ To do:
 
 - Add a `timeZone` field to the Event model (an IANA name like `America/New_York`), defaulting to the organizer's browser zone (`Intl.DateTimeFormat().resolvedOptions().timeZone`).
 - Interpret the `datetime-local` input in that zone when saving, and format dates with `toLocaleString(undefined, { timeZone: event.timeZone })`.
+- The ticket email is formatted on the server, which doesn't know the reader's zone, so it uses the **server's** time zone and always prints the zone name (e.g. "7:30 PM EST"). With `event.timeZone`, [server/src/utils/format.js](server/src/utils/format.js) would pass `timeZone: event.timeZone` instead.
 
 ## Currency
 
-All prices are in one currency, set by `CURRENCY` in [client/src/utils/format.js](client/src/utils/format.js). Supporting several currencies would mean storing a currency code on each event and using each currency's number of decimal places when converting.
+All prices are in one currency, set by `CURRENCY` in [client/src/utils/format.js](client/src/utils/format.js) and, for emails, [server/src/utils/format.js](server/src/utils/format.js). The two must be changed together. Supporting several currencies would mean storing a currency code on each event and using each currency's number of decimal places when converting.
 
 ## Pagination
 

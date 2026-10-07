@@ -16,4 +16,14 @@ export const config = {
   isProduction: process.env.NODE_ENV === 'production',
   jwtSecret: required('JWT_SECRET'),
   qrSecret: required('QR_SECRET'),
+  // The site's public address, used to build links in emails
+  appUrl: process.env.APP_URL || 'http://localhost:5173',
+  email: {
+    from: process.env.EMAIL_FROM || 'Event Ticketing <tickets@example.com>',
+    // When SMTP_HOST is empty, a free Ethereal test inbox is used (see emailService.js)
+    smtpHost: process.env.SMTP_HOST,
+    smtpPort: Number(process.env.SMTP_PORT) || 587,
+    smtpUser: process.env.SMTP_USER,
+    smtpPass: process.env.SMTP_PASS,
+  },
 };

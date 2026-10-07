@@ -44,6 +44,9 @@ Set in `server/.env` (see [`server/.env.example`](server/.env.example)).
 | `NODE_ENV` | `development` or `production` | `development` |
 | `JWT_SECRET` | Signs login tokens. Use a long random value in production | required |
 | `QR_SECRET` | Signs ticket QR codes (HMAC-SHA256). Changing it invalidates issued tickets | required |
+| `APP_URL` | Public address of the site, used for links in emails | `http://localhost:5173` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Outgoing email server. Leave `SMTP_HOST` empty in development to use an [Ethereal](https://ethereal.email) test inbox (preview links are printed in the server log) | Ethereal |
+| `EMAIL_FROM` | Sender shown on ticket emails | `Event Ticketing <tickets@example.com>` |
 
 ## Project structure
 

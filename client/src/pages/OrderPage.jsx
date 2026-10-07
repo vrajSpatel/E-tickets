@@ -39,9 +39,14 @@ export default function OrderPage() {
       </h1>
       <p className="mt-1 text-stone-600">
         {order.status === 'paid'
-          ? 'Show a QR code at the door. Each ticket can be scanned once. Bookmark this page to find your tickets again.'
+          ? 'Show a QR code at the door. Each ticket can be scanned once.'
           : "This order wasn't completed, so no tickets were issued."}
       </p>
+      {order.status === 'paid' && (
+        <p className="mt-1 text-sm text-stone-500">
+          We've also emailed your tickets to {order.buyerEmail}. Bookmark this page to find them again.
+        </p>
+      )}
 
       <section className="mt-6 rounded-lg border border-stone-200 bg-white p-4">
         <h2 className="font-semibold">{event.title}</h2>
