@@ -118,6 +118,7 @@ export default function EventDashboardPage() {
               id="attendee-search"
               type="search"
               placeholder="Search by name or email"
+              maxLength={100}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="block w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-accent-500"

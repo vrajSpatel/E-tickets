@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { User } from '../models/User.js';
 import { validate } from '../middleware/validate.js';
 import { getCurrentUser } from '../middleware/auth.js';
+import { loginLimiter, registerLimiter } from '../middleware/rateLimit.js';
 import { setAuthCookie, clearAuthCookie } from '../utils/authCookie.js';
 import { HttpError } from '../utils/httpError.js';
 import { emailSchema } from '../utils/schemas.js';
@@ -29,7 +30,7 @@ const loginSchema = z.object({
 });
 
 // POST /api/auth/register: create an organizer account and log them in
-router.post('/register', validate(registerSchema), async (req, res) => {
+router.post('/register', registerLimiter, validate(registerSchema), async (req, res) => {
   const { name, email, password } = req.body;
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
@@ -49,7 +50,7 @@ router.post('/register', validate(registerSchema), async (req, res) => {
 });
 
 // POST /api/auth/login
-router.post('/login', validate(loginSchema), async (req, res) => {
+router.post('/login', loginLimiter, validate(loginSchema), async (req, res) => {
   const { email, password } = req.body;
   const user = await User.findOne({ email });
   const passwordMatches = user && (await bcrypt.compare(password, user.passwordHash));

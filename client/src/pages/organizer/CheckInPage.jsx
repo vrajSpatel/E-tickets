@@ -115,6 +115,7 @@ export default function CheckInPage() {
             autoCapitalize="off"
             spellCheck={false}
             required
+            maxLength={200}
             value={manualCode}
             onChange={(e) => setManualCode(e.target.value)}
           />

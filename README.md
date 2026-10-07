@@ -18,6 +18,7 @@ TODO
 - **Server:** Node.js, Express, MongoDB with Mongoose
 - **Auth:** bcrypt password hashing, JWT in an httpOnly cookie
 - **Validation:** Zod
+- **Security:** helmet (security headers, Content Security Policy), express-rate-limit
 
 ## Quick start
 
@@ -45,15 +46,15 @@ In production the app is served over HTTPS, so phones work directly.
 
 ## Environment variables
 
-Set in `server/.env` (see [`server/.env.example`](server/.env.example)).
+Set in `server/.env` (see [`server/.env.example`](server/.env.example)). They're validated when the server starts: if one is missing or invalid, the server prints what's wrong and exits.
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `PORT` | Port the API listens on | `4000` |
 | `MONGODB_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/event-ticketing` |
-| `NODE_ENV` | `development` or `production` | `development` |
-| `JWT_SECRET` | Signs login tokens. Use a long random value in production | required |
-| `QR_SECRET` | Signs ticket QR codes (HMAC-SHA256). Changing it invalidates issued tickets | required |
+| `NODE_ENV` | `development`, `production` or `test` | `development` |
+| `JWT_SECRET` | Signs login tokens. At least 32 characters. The placeholder from `.env.example` works locally, but is refused when `NODE_ENV=production` | required |
+| `QR_SECRET` | Signs ticket QR codes (HMAC-SHA256). Same rules as `JWT_SECRET`, with a different value. Changing it invalidates issued tickets | required |
 | `APP_URL` | Public address of the site, used for links in emails | `http://localhost:5173` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | Outgoing email server. Leave `SMTP_HOST` empty in development to use an [Ethereal](https://ethereal.email) test inbox (preview links are printed in the server log) | Ethereal |
 | `EMAIL_FROM` | Sender shown on ticket emails | `Event Ticketing <tickets@example.com>` |

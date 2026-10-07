@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { Event } from '../models/Event.js';
 import { requireAuth } from '../middleware/auth.js';
-import { validate, validateId } from '../middleware/validate.js';
+import { parseInput, validate, validateId } from '../middleware/validate.js';
 import { updateEvent } from '../services/eventService.js';
 import { getEventStats, listAttendees } from '../services/dashboardService.js';
 import { HttpError } from '../utils/httpError.js';
@@ -43,6 +43,12 @@ const statusSchema = z.object({
   status: z.enum(['draft', 'published']),
 });
 
+// ?search=... on the attendee list. A repeated key (?search=a&search=b) arrives
+// as an array, which fails here instead of reaching the database query.
+const attendeesQuerySchema = z.object({
+  search: z.string().trim().max(100, 'Search is too long').default(''),
+});
+
 // GET /api/organizer/events: all of my events, drafts included
 router.get('/', async (req, res) => {
   const events = await Event.find({ organizer: req.user._id }).sort({ startsAt: -1 });
@@ -80,11 +86,11 @@ router.get('/:id/dashboard', validateId, async (req, res) => {
 
 // GET /api/organizer/events/:id/attendees?search=sam: paid orders with their tickets
 router.get('/:id/attendees', validateId, async (req, res) => {
+  const { search } = parseInput(attendeesQuerySchema, req.query);
   const ownsEvent = await Event.exists({ _id: req.params.id, organizer: req.user._id });
   if (!ownsEvent) {
     throw new HttpError(404, 'Event not found');
   }
-  const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
   res.json(await listAttendees(req.params.id, search));
 });
 

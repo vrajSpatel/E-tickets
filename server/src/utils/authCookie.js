@@ -25,9 +25,10 @@ export function clearAuthCookie(res) {
 }
 
 // Returns the user id stored in the token, or null if the token is invalid, tampered with or expired.
+// Only HS256 (what jwt.sign uses by default) is accepted, so a token can't pick a weaker algorithm.
 export function readUserIdFromToken(token) {
   try {
-    return jwt.verify(token, config.jwtSecret).sub;
+    return jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] }).sub;
   } catch {
     return null;
   }

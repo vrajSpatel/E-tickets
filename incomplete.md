@@ -86,9 +86,21 @@ To do:
 - Add a "Resend tickets" button for organizers on the attendee list.
 - In production, use a transactional email provider (Postmark, SendGrid, Amazon SES, Resend...) over SMTP, with SPF/DKIM set up for the sending domain so emails don't land in spam.
 
+## Security: beyond the basics
+
+Step 8 added Zod validation for every input, helmet's security headers, rate limits on login, sign-up and purchase, and one error format. Still open:
+
+- **Check the Content Security Policy in a browser.** The CSP only applies to pages Express serves, and in development Vite serves them, so it hasn't been exercised yet. Once Express serves the production build, open every page (especially the check-in scanner on an iPhone or in Firefox, which download the decoder from jsDelivr) and look for CSP errors in the browser console.
+- **Rate-limit counts live in memory.** They reset when the server restarts, and with more than one server instance each one counts separately. A shared store (Redis, for example with the `rate-limit-redis` package, which would need approval first) fixes both.
+- **Limits are per IP only.** A botnet with many IPs stays under them, and many people behind one network (a university, an office) share one counter. Stronger login protection would also count failures **per account**, add a CAPTCHA after a few failures, and alert on unusual volumes.
+- **`trust proxy` assumes exactly one proxy hop** in production ([server/src/app.js](server/src/app.js)). That's right for hosts like Render or Railway. Putting another proxy in front (Cloudflare, for example) needs `2`, or the rate limits see the wrong IP. Check the host's documentation when deploying.
+- **Account discovery.** Sign-up says "An account with this email already exists", and a login with an unknown email skips the bcrypt comparison, so it answers slightly faster. Both reveal which emails have accounts. Hiding that would need email verification on sign-up ("check your inbox") and a comparison against a dummy hash for unknown emails.
+- **No CSRF tokens.** The API relies on the `SameSite=Lax` cookie (not sent on cross-site POST/PATCH requests) and on JSON bodies (a plain HTML form can't send `application/json`). That's enough for modern browsers. Very old browsers without `SameSite` support would need a CSRF token.
+- **No password reset, email verification or account deletion** for organizers.
+
 ## Scanner: self-host the decoder, and offline check-in
 
-- **Decoder download.** On browsers without a built-in `BarcodeDetector` (iPhone Safari, Firefox), the scanner library ([@yudiel/react-qr-scanner](https://www.npmjs.com/package/@yudiel/react-qr-scanner), via `barcode-detector` and `zxing-wasm`) downloads its WebAssembly decoder (about 1 MB) from the jsDelivr CDN the first time the camera starts. Chrome on Android has a built-in detector and doesn't need it. To remove the dependency on the CDN, serve the `.wasm` file from our own site: import it with Vite (`zxing-wasm/reader/zxing_reader.wasm?url`) and pass it to `setZXingModuleOverrides({ locateFile })`, exported by the scanner library.
+- **Decoder download.** On browsers without a built-in `BarcodeDetector` (iPhone Safari, Firefox), the scanner library ([@yudiel/react-qr-scanner](https://www.npmjs.com/package/@yudiel/react-qr-scanner), via `barcode-detector` and `zxing-wasm`) downloads its WebAssembly decoder (about 1 MB) from the jsDelivr CDN the first time the camera starts. Chrome on Android has a built-in detector and doesn't need it. To remove the dependency on the CDN, serve the `.wasm` file from our own site: import it with Vite (`zxing-wasm/reader/zxing_reader.wasm?url`) and pass it to `setZXingModuleOverrides({ locateFile })`, exported by the scanner library. That also lets the Content Security Policy in [server/src/app.js](server/src/app.js) drop `https://fastly.jsdelivr.net` from `connect-src`.
 - **No offline mode.** Every scan asks the server, so the door needs an internet connection. An offline mode would download the event's list of valid ticket ids to the phone before doors open, check scans against that list (signatures can't be checked on the phone without giving it `QR_SECRET`), and sync check-ins to the server when back online, at the cost of possibly admitting the same ticket at two offline doors.
 
 ## Dashboard

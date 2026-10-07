@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { Order } from '../models/Order.js';
 import { validate, validateId } from '../middleware/validate.js';
+import { purchaseLimiter } from '../middleware/rateLimit.js';
 import { purchaseTickets } from '../services/orderService.js';
 import { getTicketsWithQrCodes } from '../services/ticketService.js';
 import { HttpError } from '../utils/httpError.js';
@@ -21,8 +22,13 @@ const createOrderSchema = z.object({
     .max(5, 'You can buy up to 5 tickets per order'),
 });
 
+// ?token=... from the confirmation link
+const orderQuerySchema = z.object({
+  token: z.string().min(1).max(100),
+});
+
 // POST /api/orders: buy tickets
-router.post('/', validate(createOrderSchema), async (req, res) => {
+router.post('/', purchaseLimiter, validate(createOrderSchema), async (req, res) => {
   const order = await purchaseTickets(req.body);
   // The access token is only ever sent here (and in the confirmation link).
   res.status(201).json({ orderId: order._id, accessToken: order.accessToken });
@@ -31,12 +37,14 @@ router.post('/', validate(createOrderSchema), async (req, res) => {
 // GET /api/orders/:id?token=...: the confirmation page, with QR codes.
 // Needs the order's secret token: without it, anyone could look up tickets by id.
 router.get('/:id', validateId, async (req, res) => {
-  const { token } = req.query;
-  if (typeof token !== 'string' || token === '') {
+  // A missing or malformed token is treated like a wrong one, so a broken link
+  // shows "Order not found" rather than a form error.
+  const query = orderQuerySchema.safeParse(req.query);
+  if (!query.success) {
     throw new HttpError(404, 'Order not found');
   }
 
-  const order = await Order.findOne({ _id: req.params.id, accessToken: token }).populate(
+  const order = await Order.findOne({ _id: req.params.id, accessToken: query.data.token }).populate(
     'event',
     'title venue startsAt',
   );
