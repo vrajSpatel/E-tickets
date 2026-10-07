@@ -12,13 +12,13 @@ export default function EditEventPage() {
 
   async function handleSave(values) {
     await api.patch(`/organizer/events/${id}`, values);
-    navigate('/organizer');
+    navigate(`/organizer/events/${id}`);
   }
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Link to="/organizer" className="text-sm text-stone-600 hover:text-stone-900">
-        ← My events
+      <Link to={`/organizer/events/${id}`} className="text-sm text-stone-600 hover:text-stone-900">
+        ← Dashboard
       </Link>
       <h1 className="mt-4 text-2xl font-semibold tracking-tight">Edit event</h1>
 

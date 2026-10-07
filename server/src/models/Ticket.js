@@ -18,6 +18,8 @@ const ticketSchema = new mongoose.Schema(
 // Safety net for fulfillOrder: the database refuses a second "ticket 1 of order X",
 // so duplicate tickets are impossible even if the code had a bug.
 ticketSchema.index({ order: 1, number: 1 }, { unique: true });
-ticketSchema.index({ event: 1 });
+// Serves "all tickets of an event" and "checked-in tickets of an event" (dashboard counts):
+// a query on just the first field of a compound index can use it too.
+ticketSchema.index({ event: 1, status: 1 });
 
 export const Ticket = mongoose.model('Ticket', ticketSchema);

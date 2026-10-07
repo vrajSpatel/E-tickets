@@ -11,6 +11,7 @@ import MyEventsPage from './pages/organizer/MyEventsPage.jsx';
 import NewEventPage from './pages/organizer/NewEventPage.jsx';
 import EditEventPage from './pages/organizer/EditEventPage.jsx';
 import CheckInPage from './pages/organizer/CheckInPage.jsx';
+import EventDashboardPage from './pages/organizer/EventDashboardPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="organizer" element={<MyEventsPage />} />
               <Route path="organizer/events/new" element={<NewEventPage />} />
+              <Route path="organizer/events/:id" element={<EventDashboardPage />} />
               <Route path="organizer/events/:id/edit" element={<EditEventPage />} />
               <Route path="organizer/events/:id/checkin" element={<CheckInPage />} />
             </Route>

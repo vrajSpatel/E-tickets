@@ -4,6 +4,7 @@ import { Event } from '../models/Event.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validate, validateId } from '../middleware/validate.js';
 import { updateEvent } from '../services/eventService.js';
+import { getEventStats, listAttendees } from '../services/dashboardService.js';
 import { HttpError } from '../utils/httpError.js';
 
 // Organizer routes. Every query includes `organizer: req.user._id`, so organizers
@@ -66,6 +67,25 @@ router.get('/:id', validateId, async (req, res) => {
     throw new HttpError(404, 'Event not found');
   }
   res.json({ event });
+});
+
+// GET /api/organizer/events/:id/dashboard: the event and its headline numbers
+router.get('/:id/dashboard', validateId, async (req, res) => {
+  const event = await Event.findOne({ _id: req.params.id, organizer: req.user._id });
+  if (!event) {
+    throw new HttpError(404, 'Event not found');
+  }
+  res.json({ event, stats: await getEventStats(event) });
+});
+
+// GET /api/organizer/events/:id/attendees?search=sam: paid orders with their tickets
+router.get('/:id/attendees', validateId, async (req, res) => {
+  const ownsEvent = await Event.exists({ _id: req.params.id, organizer: req.user._id });
+  if (!ownsEvent) {
+    throw new HttpError(404, 'Event not found');
+  }
+  const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 100) : '';
+  res.json(await listAttendees(req.params.id, search));
 });
 
 // PATCH /api/organizer/events/:id: edit details (capacity rules live in eventService)

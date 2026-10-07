@@ -91,6 +91,13 @@ To do:
 - **Decoder download.** On browsers without a built-in `BarcodeDetector` (iPhone Safari, Firefox), the scanner library ([@yudiel/react-qr-scanner](https://www.npmjs.com/package/@yudiel/react-qr-scanner), via `barcode-detector` and `zxing-wasm`) downloads its WebAssembly decoder (about 1 MB) from the jsDelivr CDN the first time the camera starts. Chrome on Android has a built-in detector and doesn't need it. To remove the dependency on the CDN, serve the `.wasm` file from our own site: import it with Vite (`zxing-wasm/reader/zxing_reader.wasm?url`) and pass it to `setZXingModuleOverrides({ locateFile })`, exported by the scanner library.
 - **No offline mode.** Every scan asks the server, so the door needs an internet connection. An offline mode would download the event's list of valid ticket ids to the phone before doors open, check scans against that list (signatures can't be checked on the phone without giving it `QR_SECRET`), and sync check-ins to the server when back online, at the cost of possibly admitting the same ticket at two offline doors.
 
+## Dashboard
+
+- **Live updates by polling.** The event dashboard re-fetches its numbers and attendee list every 10 seconds. Pushing changes from the server (Server-Sent Events or WebSockets) would show check-ins instantly and avoid repeated requests.
+- **Attendee list is capped at 100** (alphabetical), with search to find anyone else. Large events need pagination.
+- **No export.** A "Download CSV" of attendees (name, email, tickets, checked in) would help organizers.
+- **Search** uses an escaped, case-insensitive regex on name and email. That's fine for one event's orders, but it can't use an index efficiently. A large catalog would use a text index or MongoDB Atlas Search.
+
 ## Event time zones
 
 Event times are stored as exact instants (UTC) and shown in each **viewer's** local time zone. That's correct when the organizer, buyers and venue share a time zone, which is the case for local club events. A buyer in another country would see the start time converted to their own clock.

@@ -67,7 +67,11 @@ export default function MyEventsPage() {
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h2 className="truncate font-semibold">{event.title}</h2>
+                      <h2 className="truncate font-semibold">
+                        <Link to={`/organizer/events/${event._id}`} className="hover:text-accent-700 hover:underline">
+                          {event.title}
+                        </Link>
+                      </h2>
                       <Badge tone={isPublished ? 'accent' : 'neutral'}>
                         {isPublished ? 'Published' : 'Draft'}
                       </Badge>
@@ -81,8 +85,8 @@ export default function MyEventsPage() {
                   </div>
 
                   <div className="flex shrink-0 flex-wrap gap-2">
-                    <Link to={`/organizer/events/${event._id}/edit`} className={buttonClass('secondary')}>
-                      Edit
+                    <Link to={`/organizer/events/${event._id}`} className={buttonClass('secondary')}>
+                      Dashboard
                     </Link>
                     <Button
                       variant={isPublished ? 'secondary' : 'primary'}
@@ -91,11 +95,6 @@ export default function MyEventsPage() {
                     >
                       {isPublished ? 'Unpublish' : 'Publish'}
                     </Button>
-                    {isPublished && (
-                      <Link to={`/events/${event._id}`} className={buttonClass('secondary')}>
-                        View
-                      </Link>
-                    )}
                     {(isPublished || event.ticketsSold > 0) && (
                       <Link to={`/organizer/events/${event._id}/checkin`} className={buttonClass('secondary')}>
                         Check-in

@@ -6,8 +6,8 @@ export default function NewEventPage() {
   const navigate = useNavigate();
 
   async function handleCreate(values) {
-    await api.post('/organizer/events', values);
-    navigate('/organizer');
+    const { event } = await api.post('/organizer/events', values);
+    navigate(`/organizer/events/${event._id}`);
   }
 
   return (

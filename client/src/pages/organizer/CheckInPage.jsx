@@ -71,8 +71,8 @@ export default function CheckInPage() {
 
   return (
     <div className="mx-auto max-w-md">
-      <Link to="/organizer" className="text-sm text-stone-600 hover:text-stone-900">
-        ← My events
+      <Link to={`/organizer/events/${id}`} className="text-sm text-stone-600 hover:text-stone-900">
+        ← Dashboard
       </Link>
       <h1 className="mt-4 text-2xl font-semibold tracking-tight">Check-in</h1>
       <p className="truncate text-stone-600">{data.event.title}</p>
