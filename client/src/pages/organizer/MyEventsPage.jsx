@@ -12,7 +12,7 @@ import { formatEventDate, formatPrice } from '../../utils/format.js';
 // The organizer's home: all their events, with publish/unpublish and edit.
 export default function MyEventsPage() {
   const { user } = useAuth();
-  const { data, setData, error, loading } = useApi('/organizer/events');
+  const { data, setData, error, loading, reload } = useApi('/organizer/events');
   const [actionError, setActionError] = useState('');
   const [busyId, setBusyId] = useState(null);
 
@@ -45,7 +45,7 @@ export default function MyEventsPage() {
       <div className="mt-6 space-y-3">
         <Alert>{actionError}</Alert>
         {loading && <Loading text="Loading your events…" />}
-        {error && <Alert>{error.message}</Alert>}
+        {error && <Alert onRetry={reload}>{error.message}</Alert>}
 
         {data && data.events.length === 0 && (
           <div className="rounded-lg border border-dashed border-stone-300 bg-white p-8 text-center">

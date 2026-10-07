@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import Loading from './Loading.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 
 function navLinkClass({ isActive }) {
@@ -47,7 +49,10 @@ export default function Layout() {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-        <Outlet />
+        {/* Shown while a lazy-loaded page (the check-in page) downloads */}
+        <Suspense fallback={<Loading />}>
+          <Outlet />
+        </Suspense>
       </main>
     </div>
   );

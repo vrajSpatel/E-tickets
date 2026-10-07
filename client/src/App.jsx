@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router';
 import { AuthProvider } from './auth/AuthContext.jsx';
 import Layout from './components/Layout.jsx';
@@ -10,9 +11,13 @@ import RegisterPage from './pages/RegisterPage.jsx';
 import MyEventsPage from './pages/organizer/MyEventsPage.jsx';
 import NewEventPage from './pages/organizer/NewEventPage.jsx';
 import EditEventPage from './pages/organizer/EditEventPage.jsx';
-import CheckInPage from './pages/organizer/CheckInPage.jsx';
 import EventDashboardPage from './pages/organizer/EventDashboardPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
+
+// The check-in page includes the camera scanner library, by far the biggest part of the app.
+// lazy() puts it in a separate file that's only downloaded when someone opens that page.
+// (The <Suspense> in Layout shows "Loading…" while it downloads.)
+const CheckInPage = lazy(() => import('./pages/organizer/CheckInPage.jsx'));
 
 export default function App() {
   return (

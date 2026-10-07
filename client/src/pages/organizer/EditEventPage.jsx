@@ -8,7 +8,7 @@ import Alert from '../../components/Alert.jsx';
 export default function EditEventPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data, error, loading } = useApi(`/organizer/events/${id}`);
+  const { data, error, loading, reload } = useApi(`/organizer/events/${id}`);
 
   async function handleSave(values) {
     await api.patch(`/organizer/events/${id}`, values);
@@ -24,7 +24,8 @@ export default function EditEventPage() {
 
       <div className="mt-6">
         {loading && <Loading />}
-        {error && <Alert>{error.status === 404 ? 'Event not found.' : error.message}</Alert>}
+        {error?.status === 404 && <Alert>Event not found.</Alert>}
+        {error && error.status !== 404 && <Alert onRetry={reload}>{error.message}</Alert>}
         {data && <EventForm event={data.event} submitLabel="Save changes" onSubmit={handleSave} />}
       </div>
     </div>

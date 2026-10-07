@@ -90,7 +90,7 @@ To do:
 
 Step 8 added Zod validation for every input, helmet's security headers, rate limits on login, sign-up and purchase, and one error format. Still open:
 
-- **Check the Content Security Policy in a browser.** The CSP only applies to pages Express serves, and in development Vite serves them, so it hasn't been exercised yet. Once Express serves the production build, open every page (especially the check-in scanner on an iPhone or in Firefox, which download the decoder from jsDelivr) and look for CSP errors in the browser console.
+- **Check the Content Security Policy on real phones.** In Step 9, every page of the production build (served by Express, with the CSP) was opened in headless Chrome at phone size with no console errors, and the check-in page downloaded and ran the decoder from jsDelivr with a fake camera. Still worth doing once on a real iPhone (Safari) and in Firefox before relying on it at a real door.
 - **Rate-limit counts live in memory.** They reset when the server restarts, and with more than one server instance each one counts separately. A shared store (Redis, for example with the `rate-limit-redis` package, which would need approval first) fixes both.
 - **Limits are per IP only.** A botnet with many IPs stays under them, and many people behind one network (a university, an office) share one counter. Stronger login protection would also count failures **per account**, add a CAPTCHA after a few failures, and alert on unusual volumes.
 - **`trust proxy` assumes exactly one proxy hop** in production ([server/src/app.js](server/src/app.js)). That's right for hosts like Render or Railway. Putting another proxy in front (Cloudflare, for example) needs `2`, or the rate limits see the wrong IP. Check the host's documentation when deploying.
@@ -123,6 +123,10 @@ To do:
 ## Currency
 
 All prices are in one currency, set by `CURRENCY` in [client/src/utils/format.js](client/src/utils/format.js) and, for emails, [server/src/utils/format.js](server/src/utils/format.js). The two must be changed together. Supporting several currencies would mean storing a currency code on each event and using each currency's number of decimal places when converting.
+
+## Caching the built files
+
+In production, Express serves `client/dist` with its default headers (revalidate every time). The files in `client/dist/assets/` have a content hash in their names (`index-BkUYIQeK.js`), so they could be cached for a year with `Cache-Control: public, max-age=31536000, immutable`, while `index.html` keeps revalidating so new deploys show up immediately.
 
 ## Pagination
 

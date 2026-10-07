@@ -9,7 +9,7 @@ import { formatEventDate, formatPrice } from '../utils/format.js';
 // Public event detail page.
 export default function EventPage() {
   const { id } = useParams();
-  const { data, error, loading } = useApi(`/events/${id}`);
+  const { data, error, loading, reload } = useApi(`/events/${id}`);
 
   if (loading) return <Loading />;
 
@@ -22,7 +22,7 @@ export default function EventPage() {
             <p className="mt-2 text-stone-600">It may have been unpublished or the link is wrong.</p>
           </>
         ) : (
-          <Alert>{error.message}</Alert>
+          <Alert onRetry={reload}>{error.message}</Alert>
         )}
         <Link to="/" className="mt-4 inline-block font-medium text-accent-700 hover:underline">
           Back to events

@@ -38,7 +38,18 @@ export default function EventDashboardPage() {
   // Only the first load shows "Loading…"; refreshes keep the old numbers on screen.
   if (!dashboard.data) {
     if (dashboard.error) {
-      return <Alert>{dashboard.error.status === 404 ? 'Event not found.' : dashboard.error.message}</Alert>;
+      return (
+        <div className="space-y-4">
+          <Link to="/organizer" className="text-sm text-stone-600 hover:text-stone-900">
+            ← My events
+          </Link>
+          {dashboard.error.status === 404 ? (
+            <Alert>Event not found.</Alert>
+          ) : (
+            <Alert onRetry={reloadDashboard}>{dashboard.error.message}</Alert>
+          )}
+        </div>
+      );
     }
     return <Loading />;
   }
@@ -54,8 +65,8 @@ export default function EventDashboardPage() {
 
       <div className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="truncate text-2xl font-semibold tracking-tight">{event.title}</h1>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h1 className="wrap-break-word text-2xl font-semibold tracking-tight">{event.title}</h1>
             <Badge tone={isPublished ? 'accent' : 'neutral'}>{isPublished ? 'Published' : 'Draft'}</Badge>
           </div>
           <p className="text-stone-600">

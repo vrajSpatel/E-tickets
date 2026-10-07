@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "concurrently --names server,client --prefix-colors blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
-    "start": "npm start -w server"
+    "start": "npm start -w server",
+    "seed": "npm run seed -w server"
   },
   "engines": {
     "node": ">=22.9"

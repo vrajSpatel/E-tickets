@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { useApi } from '../hooks/useApi.js';
 import TextField from '../components/TextField.jsx';
 import Button from '../components/Button.jsx';
 import Alert from '../components/Alert.jsx';
@@ -12,10 +13,18 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  // { email, password } when the server runs with DEMO_MODE=true, otherwise null
+  const demoAccount = useApi('/auth/demo-account').data?.account;
 
   // Once logged in (now or earlier), go where the user was heading, or to their events.
   if (user) {
     return <Navigate to={location.state?.from || '/organizer'} replace />;
+  }
+
+  function fillDemoAccount() {
+    setForm({ email: demoAccount.email, password: demoAccount.password });
+    setError('');
+    setFieldErrors({});
   }
 
   function handleChange(e) {
@@ -41,6 +50,17 @@ export default function LoginPage() {
     <div className="mx-auto max-w-sm">
       <h1 className="text-2xl font-semibold tracking-tight">Organizer login</h1>
       <p className="mt-1 text-sm text-stone-600">Manage your events and check in guests.</p>
+
+      {demoAccount && (
+        <div className="mt-6 rounded-lg border border-accent-100 bg-accent-50 p-4">
+          <p className="text-sm text-stone-700">
+            Just looking around? Log in as a demo organizer with sample events already set up.
+          </p>
+          <Button variant="secondary" onClick={fillDemoAccount} className="mt-3 w-full">
+            Use demo account
+          </Button>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4 rounded-lg border border-stone-200 bg-white p-6">
         <Alert>{error}</Alert>

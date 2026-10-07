@@ -23,7 +23,7 @@ const cameraMessages = {
 // The door scanner: camera (with manual entry as a fallback) and a big result.
 export default function CheckInPage() {
   const { id } = useParams();
-  const { data, error, loading } = useApi(`/organizer/events/${id}`);
+  const { data, error, loading, reload } = useApi(`/organizer/events/${id}`);
   const [outcome, setOutcome] = useState(null);
   const [checking, setChecking] = useState(false);
   const [requestError, setRequestError] = useState('');
@@ -67,7 +67,16 @@ export default function CheckInPage() {
   }
 
   if (loading) return <Loading />;
-  if (error) return <Alert>{error.status === 404 ? 'Event not found.' : error.message}</Alert>;
+  if (error) {
+    return (
+      <div className="mx-auto max-w-md space-y-4">
+        <Link to="/organizer" className="text-sm text-stone-600 hover:text-stone-900">
+          ← My events
+        </Link>
+        {error.status === 404 ? <Alert>Event not found.</Alert> : <Alert onRetry={reload}>{error.message}</Alert>}
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-md">

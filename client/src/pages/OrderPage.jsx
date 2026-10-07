@@ -10,7 +10,7 @@ export default function OrderPage() {
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token') ?? '';
-  const { data, error, loading } = useApi(`/orders/${id}?token=${encodeURIComponent(token)}`);
+  const { data, error, loading, reload } = useApi(`/orders/${id}?token=${encodeURIComponent(token)}`);
 
   if (loading) return <Loading text="Loading your tickets…" />;
 
@@ -23,7 +23,7 @@ export default function OrderPage() {
             <p className="mt-2 text-stone-600">Check that you opened the full link from your confirmation.</p>
           </>
         ) : (
-          <Alert>{error.message}</Alert>
+          <Alert onRetry={reload}>{error.message}</Alert>
         )}
       </div>
     );

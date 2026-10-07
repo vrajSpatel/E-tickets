@@ -29,6 +29,9 @@ const envSchema = z
     SMTP_PORT: z.coerce.number('must be a number').int().default(587),
     SMTP_USER: z.string().optional(),
     SMTP_PASS: z.string().optional(),
+    // "true"/"false" (also 1/0, yes/no), turned into a real boolean. A plain
+    // `if (process.env.DEMO_MODE)` would be true even for the string "false".
+    DEMO_MODE: z.stringbool('must be true or false').default(false),
   })
   // The placeholder secrets from .env.example let a fresh clone run straight away
   // in development. In production they would be public knowledge, so refuse them.
@@ -73,4 +76,6 @@ export const config = {
     smtpUser: env.SMTP_USER,
     smtpPass: env.SMTP_PASS,
   },
+  // Offer the demo organizer's login on the login page (see utils/demoAccount.js)
+  demoMode: env.DEMO_MODE,
 };

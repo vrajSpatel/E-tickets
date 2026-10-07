@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
@@ -9,6 +11,9 @@ import organizerEventRoutes from './routes/organizerEvents.js';
 import orderRoutes from './routes/orders.js';
 import checkInRoutes from './routes/checkin.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
+
+// The built React app (`npm run build` writes it to client/dist)
+const clientDist = fileURLToPath(new URL('../../client/dist', import.meta.url));
 
 // Builds the Express app without starting it, so tests can use it too.
 export function createApp() {
@@ -51,6 +56,18 @@ export function createApp() {
   app.use('/api/organizer/checkin', checkInRoutes);
 
   app.use('/api', notFound);
+
+  // In production, Express also serves the built React app, so the pages and the API
+  // share one origin. In development, Vite serves the pages instead (with hot reload).
+  if (config.isProduction) {
+    app.use(express.static(clientDist));
+    // Any other GET (like /events/123 opened directly) gets index.html, and React Router
+    // shows the right page in the browser. '/{*path}' matches every path, including '/'.
+    app.get('/{*path}', (req, res) => {
+      res.sendFile(path.join(clientDist, 'index.html'));
+    });
+  }
+
   app.use(errorHandler);
 
   return app;

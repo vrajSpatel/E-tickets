@@ -8,6 +8,8 @@ import { loginLimiter, registerLimiter } from '../middleware/rateLimit.js';
 import { setAuthCookie, clearAuthCookie } from '../utils/authCookie.js';
 import { HttpError } from '../utils/httpError.js';
 import { emailSchema } from '../utils/schemas.js';
+import { DEMO_ACCOUNT } from '../utils/demoAccount.js';
+import { config } from '../config.js';
 
 const router = Router();
 
@@ -76,6 +78,13 @@ router.post('/logout', (req, res) => {
 router.get('/me', async (req, res) => {
   const user = await getCurrentUser(req);
   res.json({ user });
+});
+
+// GET /api/auth/demo-account: the demo organizer's login details when DEMO_MODE=true,
+// otherwise { account: null }. The login page uses it to show a "Use demo account" button.
+router.get('/demo-account', (req, res) => {
+  const account = config.demoMode ? { email: DEMO_ACCOUNT.email, password: DEMO_ACCOUNT.password } : null;
+  res.json({ account });
 });
 
 export default router;

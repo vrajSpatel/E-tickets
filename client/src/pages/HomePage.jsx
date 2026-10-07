@@ -5,7 +5,7 @@ import Alert from '../components/Alert.jsx';
 
 // Public home page: upcoming published events.
 export default function HomePage() {
-  const { data, error, loading } = useApi('/events');
+  const { data, error, loading, reload } = useApi('/events');
 
   return (
     <div>
@@ -14,7 +14,7 @@ export default function HomePage() {
 
       <div className="mt-6">
         {loading && <Loading text="Loading events…" />}
-        {error && <Alert>{error.message}</Alert>}
+        {error && <Alert onRetry={reload}>{error.message}</Alert>}
         {data && data.events.length === 0 && (
           <div className="rounded-lg border border-dashed border-stone-300 bg-white p-8 text-center text-stone-500">
             No upcoming events yet. Check back soon.
