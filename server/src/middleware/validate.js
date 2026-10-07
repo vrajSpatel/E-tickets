@@ -17,3 +17,15 @@ export function validate(schema) {
     next();
   };
 }
+
+const objectIdPattern = /^[0-9a-f]{24}$/i;
+
+// Route middleware for URLs with an :id, like /api/events/:id.
+// A malformed id can't match any document, so answer 404 straight away instead of
+// letting Mongoose throw a CastError (which would become a 500).
+export function validateId(req, res, next) {
+  if (!objectIdPattern.test(req.params.id)) {
+    throw new HttpError(404, 'Not found');
+  }
+  next();
+}
