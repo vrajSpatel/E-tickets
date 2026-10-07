@@ -10,6 +10,7 @@ import RegisterPage from './pages/RegisterPage.jsx';
 import MyEventsPage from './pages/organizer/MyEventsPage.jsx';
 import NewEventPage from './pages/organizer/NewEventPage.jsx';
 import EditEventPage from './pages/organizer/EditEventPage.jsx';
+import CheckInPage from './pages/organizer/CheckInPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
               <Route path="organizer" element={<MyEventsPage />} />
               <Route path="organizer/events/new" element={<NewEventPage />} />
               <Route path="organizer/events/:id/edit" element={<EditEventPage />} />
+              <Route path="organizer/events/:id/checkin" element={<CheckInPage />} />
             </Route>
 
             <Route path="*" element={<NotFoundPage />} />

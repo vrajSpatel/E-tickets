@@ -10,5 +10,8 @@ export default defineConfig({
     proxy: {
       '/api': 'http://localhost:4000',
     },
+    // Lets a Cloudflare quick tunnel (an HTTPS address for testing the camera on a phone)
+    // reach the dev server. See "Trying the scanner on a phone" in the README.
+    allowedHosts: ['.trycloudflare.com'],
   },
 });

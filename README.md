@@ -33,6 +33,16 @@ On Windows Command Prompt, use `copy server\.env.example server\.env` for the se
 
 Open http://localhost:5173. The API runs on http://localhost:4000, and the Vite dev server forwards every `/api` request to it.
 
+## Trying the scanner on a phone
+
+Browsers only give a web page access to the camera on a **secure context**: a page served over **HTTPS**, or from **localhost**. Opening the dev server from a phone at `http://192.168.x.x:5173` is neither, so the camera is blocked (manual code entry still works). Ways to test the camera:
+
+1. **Laptop webcam (easiest):** open the check-in page at `http://localhost:5173` on the laptop, and hold a ticket's QR code up to the webcam, for example on your phone from the confirmation page or the email preview link.
+2. **Android phone over USB:** enable USB debugging on the phone, connect it, open `chrome://inspect/#devices` in desktop Chrome, and add **port forwarding** for `5173` → `localhost:5173`. On the phone, open `http://localhost:5173`: it's localhost, so the camera is allowed.
+3. **Any phone through an HTTPS tunnel:** with [Cloudflare's `cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/) installed, run `cloudflared tunnel --url http://localhost:5173` and open the `https://….trycloudflare.com` address it prints on the phone. (`client/vite.config.js` already allows `.trycloudflare.com` hosts.)
+
+In production the app is served over HTTPS, so phones work directly.
+
 ## Environment variables
 
 Set in `server/.env` (see [`server/.env.example`](server/.env.example)).

@@ -5,6 +5,7 @@ import authRoutes from './routes/auth.js';
 import eventRoutes from './routes/events.js';
 import organizerEventRoutes from './routes/organizerEvents.js';
 import orderRoutes from './routes/orders.js';
+import checkInRoutes from './routes/checkin.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
 
 // Builds the Express app without starting it, so tests can use it too.
@@ -21,6 +22,7 @@ export function createApp() {
   app.use('/api/events', eventRoutes);
   app.use('/api/organizer/events', organizerEventRoutes);
   app.use('/api/orders', orderRoutes);
+  app.use('/api/organizer/checkin', checkInRoutes);
 
   app.use('/api', notFound);
   app.use(errorHandler);

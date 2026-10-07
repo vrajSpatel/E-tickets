@@ -96,6 +96,11 @@ export default function MyEventsPage() {
                         View
                       </Link>
                     )}
+                    {(isPublished || event.ticketsSold > 0) && (
+                      <Link to={`/organizer/events/${event._id}/checkin`} className={buttonClass('secondary')}>
+                        Check-in
+                      </Link>
+                    )}
                   </div>
                 </li>
               );
