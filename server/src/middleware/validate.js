@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { HttpError } from '../utils/httpError.js';
+import { objectIdPattern } from '../utils/schemas.js';
 
 // Route middleware: check req.body against a Zod schema before the handler runs.
 //   router.post('/login', validate(loginSchema), handler)
@@ -17,8 +18,6 @@ export function validate(schema) {
     next();
   };
 }
-
-const objectIdPattern = /^[0-9a-f]{24}$/i;
 
 // Route middleware for URLs with an :id, like /api/events/:id.
 // A malformed id can't match any document, so answer 404 straight away instead of

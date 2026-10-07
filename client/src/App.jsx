@@ -4,6 +4,7 @@ import Layout from './components/Layout.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import HomePage from './pages/HomePage.jsx';
 import EventPage from './pages/EventPage.jsx';
+import OrderPage from './pages/OrderPage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import RegisterPage from './pages/RegisterPage.jsx';
 import MyEventsPage from './pages/organizer/MyEventsPage.jsx';
@@ -20,6 +21,7 @@ export default function App() {
             {/* Public */}
             <Route index element={<HomePage />} />
             <Route path="events/:id" element={<EventPage />} />
+            <Route path="orders/:id" element={<OrderPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
 

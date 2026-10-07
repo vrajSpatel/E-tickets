@@ -2,6 +2,79 @@
 
 Known gaps and planned improvements. Kept up to date as the project is built.
 
+## Payment gateway (to do)
+
+Right now, [server/src/services/paymentService.js](server/src/services/paymentService.js) is a **mock**: `confirmPayment(order)` always succeeds, and the purchase completes immediately. The UI says "Payment integration coming soon." The rest of the order flow was built so a real gateway slots in without changing the core rules:
+
+- tickets are reserved atomically **before** payment (no overselling while the buyer pays)
+- orders start as `pending`
+- `fulfillOrder(orderId)` in [server/src/services/orderService.js](server/src/services/orderService.js) is **idempotent**: the atomic `pending → paid` update can only win once, so a webhook delivered twice can't create duplicate tickets
+
+### The plan: Stripe Checkout in test mode
+
+```
+Buyer          Our client            Our server                         Stripe
+  | Confirm order |                      |                                  |
+  |-------------->| POST /api/orders --->| reserve tickets (atomic $inc)    |
+  |               |                      | create order (pending)           |
+  |               |                      | create Checkout Session -------->|
+  |               |                      |   metadata: { orderId }          |
+  |               |<---- { checkoutUrl } |<------------- session.url -------|
+  |<-- redirect to Stripe's hosted payment page --------------------------->|
+  |  pays with a test card                                                  |
+  |<-- redirect to success_url (/orders/:id?token=...) ---------------------|
+  |  page shows "Processing…" and polls GET /api/orders/:id                 |
+  |                                      |<-- POST /api/webhooks/stripe ----|
+  |                                      |    checkout.session.completed    |
+  |                                      | verify signature                 |
+  |                                      | fulfillOrder(orderId) → tickets  |
+  |                                      | send ticket email                |
+  |  next poll: status "paid" → QR codes |                                  |
+```
+
+### Steps
+
+1. **Install the SDK** (ask before adding it): `npm install stripe -w server`.
+2. **Environment variables** (add to [server/.env.example](server/.env.example) and [server/src/config.js](server/src/config.js)):
+   - `STRIPE_SECRET_KEY`: the test secret key `sk_test_...` from the Stripe dashboard (Developers → API keys)
+   - `STRIPE_WEBHOOK_SECRET`: the signing secret `whsec_...`. Locally, the Stripe CLI prints it. In production, it's shown when you add the webhook endpoint in the dashboard
+   - `APP_URL`: the site's public URL (`http://localhost:5173` in development), used to build the success and cancel URLs
+3. **Replace the mock** in [server/src/services/paymentService.js](server/src/services/paymentService.js) with `createCheckoutSession(order, event)`:
+   - `stripe.checkout.sessions.create({ mode: 'payment', line_items: [{ price_data: { currency: 'usd', unit_amount: event.priceCents, product_data: { name: event.title } }, quantity: order.quantity }], customer_email: order.buyerEmail, metadata: { orderId: String(order._id) }, success_url, cancel_url, expires_at })`
+   - `unit_amount` is already in cents, because we store integer cents
+   - `success_url`: `${APP_URL}/orders/${order._id}?token=${order.accessToken}`. `cancel_url`: the event page
+   - `expires_at`: 30 minutes from now (Stripe's minimum), so abandoned checkouts give their tickets back quickly
+4. **Change the purchase flow** in [server/src/services/orderService.js](server/src/services/orderService.js): `purchaseTickets` keeps the atomic reservation and the pending order, then creates the Checkout Session and returns `session.url` **instead of** calling `confirmPayment` and `fulfillOrder`. If creating the session fails, release the reservation (the existing `releaseReservation` already does this).
+5. **Add the webhook route**, new file `server/src/routes/webhooks.js`, mounted in [server/src/app.js](server/src/app.js) **before** `app.use(express.json())`:
+   - `app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), handler)`. Stripe signs the **raw bytes** of the body, and once `express.json()` has parsed the body, those exact bytes are gone and the signature can't be checked.
+   - Verify with `stripe.webhooks.constructEvent(req.body, req.headers['stripe-signature'], STRIPE_WEBHOOK_SECRET)`. If it throws, respond `400` and do nothing else.
+   - `checkout.session.completed` (with `payment_status === 'paid'`): call `fulfillOrder(session.metadata.orderId)`. If it reports `created: true`, send the ticket email. It's idempotent, so redeliveries are harmless.
+   - `checkout.session.expired`: cancel the order **atomically, only if still pending** (`findOneAndUpdate({ _id, status: 'pending' }, { $set: { status: 'cancelled' } })`). Only if that matched, give the tickets back with `$inc: { ticketsAvailable: +quantity }`. That guarantees tickets are returned exactly once, and never for a paid order.
+   - Respond `200` quickly. Stripe retries failed deliveries, and may deliver an event more than once or out of order.
+   - (Optional) `checkout.session.async_payment_succeeded` / `_failed`, for payment methods that confirm later.
+6. **Client**: in [client/src/components/BuyForm.jsx](client/src/components/BuyForm.jsx), redirect to the returned URL with `window.location.href = checkoutUrl` instead of navigating to the order page. Remove the "Payment integration coming soon." note.
+7. **Success page**: in [client/src/pages/OrderPage.jsx](client/src/pages/OrderPage.jsx), the webhook may arrive **after** the buyer is redirected back. While `order.status === 'pending'`, show "Processing your payment…" and re-fetch every 2 seconds (stop after about a minute and show "This is taking longer than expected. We'll email your tickets"). Show the QR codes once it's `paid`.
+
+### Testing locally
+
+1. Install the Stripe CLI, then run `stripe login`.
+2. Forward webhooks to the local server: `stripe listen --forward-to localhost:4000/api/webhooks/stripe`. Copy the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET`.
+3. Buy tickets in the app and pay on Stripe's page with a test card: `4242 4242 4242 4242`, any future expiry date, any CVC, any postal code. Declined card: `4000 0000 0000 0002`.
+4. Watch the `stripe listen` terminal: you should see `checkout.session.completed` delivered with a `200`.
+5. To test expiry without waiting: `stripe checkout sessions expire <session id>` (or use the dashboard) and confirm the tickets come back.
+
+### Tests to add
+
+- A webhook request with an invalid or missing `stripe-signature` is rejected with 400 and changes nothing.
+- The same `checkout.session.completed` event delivered twice creates the tickets only once.
+- An expired session cancels a pending order and returns its tickets exactly once, and does nothing to a paid order.
+
+## fulfillOrder's two writes aren't in a transaction
+
+`fulfillOrder` first marks the order `paid`, then inserts its tickets. If the server crashed between those two writes, the order would be paid with no tickets, and calling `fulfillOrder` again wouldn't fix it (the order is no longer `pending`). Duplicate tickets are still impossible: the unique index on `{ order, number }` guarantees that.
+
+To do: run MongoDB as a replica set (MongoDB Atlas always is; locally, `mongod --replSet`) and wrap both writes in a transaction (`mongoose.startSession()` + `session.withTransaction(...)`), so they succeed or fail together. A simpler alternative is a small repair job that finds paid orders with fewer tickets than `quantity` and inserts the missing numbers (safe thanks to the unique index).
+
 ## Event time zones
 
 Event times are stored as exact instants (UTC) and shown in each **viewer's** local time zone. That's correct when the organizer, buyers and venue share a time zone, which is the case for local club events. A buyer in another country would see the start time converted to their own clock.

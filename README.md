@@ -43,6 +43,7 @@ Set in `server/.env` (see [`server/.env.example`](server/.env.example)).
 | `MONGODB_URI` | MongoDB connection string | `mongodb://127.0.0.1:27017/event-ticketing` |
 | `NODE_ENV` | `development` or `production` | `development` |
 | `JWT_SECRET` | Signs login tokens. Use a long random value in production | required |
+| `QR_SECRET` | Signs ticket QR codes (HMAC-SHA256). Changing it invalidates issued tickets | required |
 
 ## Project structure
 
@@ -63,4 +64,4 @@ TODO
 
 ## Roadmap
 
-TODO
+See [incomplete.md](incomplete.md). The payment step is currently a mock, and that file describes the Stripe Checkout integration step by step.

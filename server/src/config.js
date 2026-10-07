@@ -15,4 +15,5 @@ export const config = {
   mongoUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/event-ticketing',
   isProduction: process.env.NODE_ENV === 'production',
   jwtSecret: required('JWT_SECRET'),
+  qrSecret: required('QR_SECRET'),
 };

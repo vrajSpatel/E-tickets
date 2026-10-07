@@ -6,17 +6,16 @@ import { validate } from '../middleware/validate.js';
 import { getCurrentUser } from '../middleware/auth.js';
 import { setAuthCookie, clearAuthCookie } from '../utils/authCookie.js';
 import { HttpError } from '../utils/httpError.js';
+import { emailSchema } from '../utils/schemas.js';
 
 const router = Router();
 
 // bcrypt work factor: each +1 doubles the time to hash (and to brute-force). 12 takes ~0.2s.
 const BCRYPT_ROUNDS = 12;
 
-const email = z.string().trim().toLowerCase().pipe(z.email('Enter a valid email address'));
-
 const registerSchema = z.object({
   name: z.string().trim().min(1, 'Name is required').max(100, 'Name is too long'),
-  email,
+  email: emailSchema,
   // bcrypt only uses the first 72 bytes of a password, so longer ones are rejected
   password: z
     .string()
@@ -25,7 +24,7 @@ const registerSchema = z.object({
 });
 
 const loginSchema = z.object({
-  email,
+  email: emailSchema,
   password: z.string().min(1, 'Password is required'),
 });
 

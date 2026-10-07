@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router';
 import { useApi } from '../hooks/useApi.js';
 import AvailabilityBadge from '../components/AvailabilityBadge.jsx';
+import BuyForm from '../components/BuyForm.jsx';
 import Loading from '../components/Loading.jsx';
 import Alert from '../components/Alert.jsx';
 import { formatEventDate, formatPrice } from '../utils/format.js';
@@ -68,7 +69,12 @@ export default function EventPage() {
             <AvailabilityBadge ticketsAvailable={event.ticketsAvailable} />
           </div>
           <p className="mt-1 text-sm text-stone-500">per ticket</p>
-          {hasStarted && <p className="mt-4 text-sm text-stone-600">This event has already started.</p>}
+
+          {hasStarted && <p className="mt-4 text-sm text-stone-600">Ticket sales for this event have closed.</p>}
+          {!hasStarted && event.ticketsAvailable === 0 && (
+            <p className="mt-4 text-sm text-stone-600">This event is sold out.</p>
+          )}
+          {!hasStarted && event.ticketsAvailable > 0 && <BuyForm event={event} />}
         </aside>
       </div>
     </div>
