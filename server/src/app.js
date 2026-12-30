@@ -26,7 +26,7 @@ export function createApp() {
   // In production the app runs behind the hosting platform's proxy (Render, Railway...).
   // Trusting that one hop makes req.ip the visitor's address instead of the proxy's,
   // which the rate limits need to count each visitor separately.
-  if (config.isProduction) {
+  if (config.servesClient) {
     app.set('trust proxy', 1);
   }
 
@@ -61,6 +61,8 @@ export function createApp() {
         directives: {
           scriptSrc: ["'self'", "'wasm-unsafe-eval'"],
           connectSrc: ["'self'", 'https://fastly.jsdelivr.net'],
+          // On by default. Over plain HTTP, Safari then asks for every script over HTTPS: a blank page
+          upgradeInsecureRequests: null,
         },
       },
     }),
@@ -82,7 +84,7 @@ export function createApp() {
 
   // In production, Express also serves the built React app, so the pages and the API
   // share one origin. In development, Vite serves the pages instead (with hot reload).
-  if (config.isProduction) {
+  if (config.servesClient) {
     app.use(express.static(clientDist));
     // Any other GET (like /events/123 opened directly) gets index.html, and React Router
     // shows the right page in the browser. '/{*path}' matches every path, including '/'.

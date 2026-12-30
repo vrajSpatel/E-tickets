@@ -1,0 +1,44 @@
+# The app (production build) with an empty database that is thrown away afterwards.
+name: break-it-first
+
+services:
+  mongo:
+    image: mongo:8
+    tmpfs: /data/db
+
+  server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    environment:
+      NODE_ENV: test
+      MONGODB_URI: mongodb://mongo/e-tickets-test
+      JWT_SECRET: test-jwt-secret-that-is-long-enough
+      QR_SECRET: test-qr-secret-that-is-long-enough
+      EMAIL_ENABLED: "false"
+      LOG_LEVEL: warn
+    volumes:
+      - ../client/dist:/app/client/dist:ro
+    ports: ["4100:4000"]
+    depends_on: [mongo]
+    healthcheck:
+      test: wget -qO- http://127.0.0.1:4000/readyz
+      interval: 2s
+      retries: 30
+
+  # Screenshots differ between operating systems, so they are always taken in this image
+  visual:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    profiles: [tools]
+    working_dir: /repo
+    volumes: ["..:/repo"]
+    environment:
+      BASE_URL: http://server:4000
+      CI: ${CI:-}
+
+  k6:
+    image: grafana/k6
+    profiles: [tools]
+    volumes: ["./load:/load:ro"]
+    environment:
+      BASE_URL: http://server:4000

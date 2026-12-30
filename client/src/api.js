@@ -10,6 +10,12 @@ export class ApiError extends Error {
   }
 }
 
+// Called when the server says the login is missing or expired (set by AuthProvider)
+let onUnauthorized = () => {};
+export function setOnUnauthorized(callback) {
+  onUnauthorized = callback;
+}
+
 async function request(method, path, body) {
   let res;
   try {
@@ -27,6 +33,7 @@ async function request(method, path, body) {
   const data = res.status === 204 ? null : await res.json().catch(() => null);
 
   if (!res.ok) {
+    if (res.status === 401) onUnauthorized();
     throw new ApiError(data?.error || 'Something went wrong', res.status, data?.fields);
   }
   return data;

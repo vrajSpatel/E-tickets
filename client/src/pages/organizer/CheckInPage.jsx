@@ -34,9 +34,11 @@ export default function CheckInPage() {
     if (checking) return; // ignore extra scans while one is being checked
     setChecking(true);
     setRequestError('');
+    setOutcome(null); // never leave the last person's result up while checking the next
     try {
       const response = await api.post('/organizer/checkin', { eventId: id, code });
       setOutcome(response);
+      setManualCode('');
       // A short buzz for valid, a double buzz otherwise (phones that support it)
       navigator.vibrate?.(response.result === 'valid' ? 150 : [100, 80, 100]);
     } catch (err) {
@@ -58,7 +60,6 @@ export default function CheckInPage() {
   function handleManualSubmit(e) {
     e.preventDefault();
     checkIn(manualCode);
-    setManualCode('');
   }
 
   function scanNext() {

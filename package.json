@@ -10,13 +10,24 @@
     "dev": "concurrently --names server,client --prefix-colors blue,green \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
     "start": "npm start -w server",
-    "seed": "npm run seed -w server"
+    "seed": "npm run seed -w server",
+    "test": "npm test -w server",
+    "test:up": "npm run build && docker compose -f tests/docker-compose.yml up -d --build --wait",
+    "test:down": "docker compose -f tests/docker-compose.yml --profile tools down -v",
+    "test:api": "playwright test --project=api",
+    "test:e2e": "playwright test --project=chromium --project=firefox --project=webkit",
+    "test:postman": "newman run tests/postman/collection.json",
+    "test:visual": "docker compose -f tests/docker-compose.yml run --rm visual npx playwright test --project=desktop --project=mobile",
+    "test:load": "docker compose -f tests/docker-compose.yml run --rm k6 run /load/checkout.js"
   },
   "engines": {
     "node": ">=22.9"
   },
   "devDependencies": {
-    "concurrently": "^10.0.5"
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "concurrently": "^10.0.5",
+    "newman": "^6.2.3"
   },
   "overrides": {
     "shell-quote": "^1.12.0"

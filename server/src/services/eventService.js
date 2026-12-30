@@ -1,4 +1,5 @@
 import { Event } from '../models/Event.js';
+import { countTickets } from '../utils/format.js';
 import { HttpError } from '../utils/httpError.js';
 
 // Applies an organizer's edits to one of their events.
@@ -34,7 +35,7 @@ export async function updateEvent(eventId, organizerId, changes) {
     throw new HttpError(404, 'Event not found');
   }
   if (capacity < current.ticketsSold) {
-    const message = `Capacity can't be lower than the ${current.ticketsSold} tickets already sold`;
+    const message = `Capacity can't be lower than the ${countTickets(current.ticketsSold)} already sold`;
     throw new HttpError(409, message, { capacity: [message] });
   }
   throw new HttpError(409, 'This event was just changed somewhere else. Reload the page and try again.');

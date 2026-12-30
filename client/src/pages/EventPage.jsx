@@ -11,7 +11,8 @@ export default function EventPage() {
   const { id } = useParams();
   const { data, error, loading, reload } = useApi(`/events/${id}`);
 
-  if (loading) return <Loading />;
+  // A reload keeps the page (and the half-filled form) on screen
+  if (loading && !data) return <Loading />;
 
   if (error) {
     return (
@@ -74,7 +75,7 @@ export default function EventPage() {
           {!hasStarted && event.ticketsAvailable === 0 && (
             <p className="mt-4 text-sm text-stone-600">This event is sold out.</p>
           )}
-          {!hasStarted && event.ticketsAvailable > 0 && <BuyForm event={event} />}
+          {!hasStarted && event.ticketsAvailable > 0 && <BuyForm event={event} onConflict={reload} />}
         </aside>
       </div>
     </div>

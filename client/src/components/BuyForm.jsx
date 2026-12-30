@@ -10,7 +10,8 @@ import { formatPrice } from '../utils/format.js';
 const MAX_PER_ORDER = 5;
 
 // The ticket purchase form on the event page.
-export default function BuyForm({ event }) {
+// `onConflict` is called when fewer tickets are left than the page shows.
+export default function BuyForm({ event, onConflict }) {
   const navigate = useNavigate();
   const [form, setForm] = useState({ quantity: '1', buyerName: '', buyerEmail: '' });
   const [error, setError] = useState('');
@@ -22,7 +23,8 @@ export default function BuyForm({ event }) {
     value: String(index + 1),
     label: String(index + 1),
   }));
-  const totalCents = event.priceCents * Number(form.quantity);
+  const quantity = Math.min(Number(form.quantity), maxQuantity);
+  const totalCents = event.priceCents * quantity;
 
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -36,7 +38,7 @@ export default function BuyForm({ event }) {
     try {
       const { orderId, accessToken } = await api.post('/orders', {
         eventId: event._id,
-        quantity: Number(form.quantity),
+        quantity,
         buyerName: form.buyerName,
         buyerEmail: form.buyerEmail,
       });
@@ -45,6 +47,7 @@ export default function BuyForm({ event }) {
       setError(err.message);
       setFieldErrors(err.fields || {});
       setSubmitting(false);
+      if (err.status === 409) onConflict();
     }
   }
 
@@ -55,7 +58,7 @@ export default function BuyForm({ event }) {
         label="Tickets"
         name="quantity"
         options={quantityOptions}
-        value={form.quantity}
+        value={quantity}
         onChange={handleChange}
         error={fieldErrors.quantity?.[0]}
       />

@@ -1,5 +1,6 @@
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import Alert from './Alert.jsx';
 import Loading from './Loading.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
 
@@ -11,10 +12,16 @@ function navLinkClass({ isActive }) {
 export default function Layout() {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
+  const [logoutError, setLogoutError] = useState('');
 
   async function handleLogout() {
     navigate('/');
-    await logout();
+    setLogoutError('');
+    try {
+      await logout();
+    } catch (err) {
+      setLogoutError(`You are still logged in. ${err.message}`);
+    }
   }
 
   return (
@@ -49,6 +56,7 @@ export default function Layout() {
       </header>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+        <Alert>{logoutError}</Alert>
         {/* Shown while a lazy-loaded page (the check-in page) downloads */}
         <Suspense fallback={<Loading />}>
           <Outlet />

@@ -71,6 +71,8 @@ export const config = {
   port: env.PORT,
   mongoUri: env.MONGODB_URI,
   isProduction: env.NODE_ENV === 'production',
+  // Everywhere but development, Express serves the built React app itself
+  servesClient: env.NODE_ENV !== 'development',
   jwtSecret: env.JWT_SECRET,
   qrSecret: env.QR_SECRET,
   // The site's public address, used to build links in emails

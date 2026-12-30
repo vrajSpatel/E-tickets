@@ -23,3 +23,8 @@ Thumbs.db
 
 # kind and helm, downloaded by chaos-day.bat
 .tools/
+
+# Test output
+test-results/
+playwright-report/
+blob-report/

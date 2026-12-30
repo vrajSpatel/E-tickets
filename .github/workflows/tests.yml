@@ -1,0 +1,59 @@
+name: Tests
+
+on:
+  push:
+    branches: [break-it-first]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: ${{ matrix.layer }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { layer: api, run: npm test && npm run test:api && npm run test:postman }
+          - { layer: chromium, run: npx playwright install --with-deps chromium && npx playwright test --project=chromium }
+          - { layer: firefox, run: npx playwright install --with-deps firefox && npx playwright test --project=firefox }
+          - { layer: webkit, run: npx playwright install --with-deps webkit && npx playwright test --project=webkit }
+          - { layer: visual, run: npm run test:visual }
+          - { layer: load, run: npm run test:load }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run test:up
+      - run: ${{ matrix.run }}
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: blob-${{ matrix.layer }}
+          path: blob-report
+          if-no-files-found: ignore
+
+  # One HTML report for all layers, with a trace for every failure
+  report:
+    needs: test
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with: { pattern: blob-*, path: all-blobs, merge-multiple: true }
+      - run: npx playwright merge-reports --config playwright.config.js --reporter html all-blobs
+      - name: Publish to the gh-pages branch
+        run: |
+          name=$(git log -1 --format=%an) email=$(git log -1 --format=%ae)
+          cd playwright-report
+          git init -q -b gh-pages
+          git add .
+          git -c user.name="$name" -c user.email="$email" commit -qm "Test report"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gh-pages

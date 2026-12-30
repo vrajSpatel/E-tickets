@@ -1,6 +1,6 @@
 // The big colored answer at the door. Full class names so Tailwind can find them.
 const styles = {
-  valid: 'bg-green-600 text-white',
+  valid: 'bg-green-700 text-white',
   used: 'bg-amber-400 text-stone-950',
   invalid: 'bg-red-600 text-white',
 };

@@ -7,6 +7,7 @@ import { sendTicketEmail } from './emailService.js';
 import { config } from '../config.js';
 import { logger } from '../logger.js';
 import { purchaseConflicts, purchases, ticketsSold } from '../metrics.js';
+import { countTickets } from '../utils/format.js';
 import { HttpError } from '../utils/httpError.js';
 
 // The whole purchase, in order:
@@ -129,5 +130,5 @@ async function explainReservationFailure(eventId) {
   if (event.ticketsAvailable === 0) {
     return new HttpError(409, 'Sorry, this event just sold out');
   }
-  return new HttpError(409, `Only ${event.ticketsAvailable} tickets left. Choose a smaller quantity.`);
+  return new HttpError(409, `Only ${countTickets(event.ticketsAvailable)} left. Choose a smaller quantity.`);
 }

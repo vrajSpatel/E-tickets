@@ -1,11 +1,42 @@
 # Metrics
 
+## Break It First
+
+Measured on 2026-12-30 on a Windows 11 laptop (16 threads, 16 GB of memory, 7.7 GB of it for Docker) that was also running other projects.
+
+| What | Command | Result |
+| --- | --- | --- |
+| API tests | `npm run test:api` | 38 passed in 9 s |
+| Browser and accessibility tests, Chromium | `npx playwright test --project=chromium` | 41 passed in 33 s |
+| The same in Firefox | `npx playwright test --project=firefox` | 41 passed in 1.2 min |
+| The same in WebKit | `npx playwright test --project=webkit` | 41 passed in 1.2 min |
+| Screenshots, 8 pages in 2 sizes | `npm run test:visual` | 16 passed in 9 s |
+| Jest tests | `npm test` | 8 passed in 25 s |
+| Postman collection | `npm run test:postman` | 12 requests, 16 checks, 0 failed |
+| **All Playwright tests** | `npx playwright test --list` | **177** |
+| Test cases written down | `docs/test-cases.md` | 51 |
+| Bugs found and fixed | `docs/bugs` | 8, of which 2 are accessibility bugs (axe found 1 of them) |
+
+### Load test
+
+`npm run test:load`: up to 100 buyers for one minute, 3,000 tickets on sale.
+
+| Measure | Result | Limit |
+| --- | --- | --- |
+| Purchase, p95 | 29 ms | 500 ms |
+| Event page, p95 | 19 ms | 300 ms |
+| Purchases that failed | 0 of 3,496 ("sold out" is a correct answer) | 1% |
+| Requests per second | 114 | |
+| Tickets sold | 3,000 of 3,000 | never more |
+
+## Chaos Day (the `main` branch)
+
 All measured on the evening of 2026-12-29 (Halifax time) on one Windows 11 laptop (16 threads, 16 GB of memory, 7.7 GB of it for Docker) that was also running other projects. Traffic is 30 buyers per second unless noted, and each buyer sends two requests: open the event page, then buy.
 
 - **Success rate**: purchases answered with "bought" or "sold out", measured by k6 from the buyer's side.
 - **Oversold**: tickets in the database beyond the event's capacity, counted in MongoDB after each run. Every event has fewer tickets than the buyers want, so each one sells out during the test.
 
-## Final results
+### Final results
 
 | Experiment | Command | Purchases | Success rate | p95 | Requests/s | Recovery | Oversold |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -18,7 +49,7 @@ All measured on the evening of 2026-12-29 (Halifax time) on one Windows 11 lapto
 
 In experiment 1, k6 used up to 216 buyers at once. The slowest 1% of purchases took 3 seconds or more, mostly in the first two minutes, while other software was being installed on the same laptop.
 
-## Before the fixes
+### Before the fixes
 
 | Experiment | Command | Purchases | Failed | p95 | Slowest | Paid tickets that didn't exist | Oversold |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -27,7 +58,7 @@ In experiment 1, k6 used up to 216 buyers at once. The slowest 1% of purchases t
 | 2. After fixing the order of writes | `node chaos/2-kill-mongodb.mjs` | 2,523 | 0 | 13,443 ms | 27.0 s | 0 | 0 |
 | 2. After shortening the connect timeout | `node chaos/2-kill-mongodb.mjs` | 2,676 | 0 | 2,175 ms | 9.0 s | 0 | 0 |
 
-## Tests
+### Tests
 
 | What | Command | Result |
 | --- | --- | --- |

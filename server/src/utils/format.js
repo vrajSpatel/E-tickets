@@ -9,6 +9,11 @@ export function formatPrice(cents) {
   return cents === 0 ? 'Free' : priceFormatter.format(cents / 100);
 }
 
+// 1 → "1 ticket", 3 → "3 tickets"
+export function countTickets(count) {
+  return `${count} ${count === 1 ? 'ticket' : 'tickets'}`;
+}
+
 // "Fri, Nov 20, 2026, 7:30 PM EST". The server doesn't know the reader's time zone,
 // so it uses its own and always names it, so the time is never ambiguous.
 export function formatEventDate(date) {
