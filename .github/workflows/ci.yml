@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm test -w server
+      - run: npm run build -w client
+      - run: helm lint helm/e-tickets -f gitops/values.yaml
+
+  release:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Build and push the images
+        run: |
+          for image in api:server web:client; do
+            name="ghcr.io/vrajspatel/e-tickets-${image%:*}:$GITHUB_SHA"
+            docker build -f "${image#*:}/Dockerfile" -t "$name" .
+            docker push "$name"
+          done
+      # Argo CD watches this file and rolls the new version out
+      - name: Update the image tags
+        run: |
+          sed -i "s/tag: .*/tag: $GITHUB_SHA/" gitops/values.yaml
+          git config user.name "$(git log -1 --format=%an)"
+          git config user.email "$(git log -1 --format=%ae)"
+          git commit -am "chore: deploy ${GITHUB_SHA::7}"
+          git push

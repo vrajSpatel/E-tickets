@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { config } from '../config.js';
+import { logger } from '../logger.js';
 import { Order } from '../models/Order.js';
 import { getTicketsWithQrCodes } from './ticketService.js';
 import { buildTicketEmail } from './ticketEmail.js';
@@ -32,7 +33,7 @@ async function createTransporter() {
   // No SMTP settings: create a free Ethereal test account. Ethereal accepts the email
   // but never delivers it; you read it through the preview link logged below.
   const account = await nodemailer.createTestAccount();
-  console.log(
+  logger.info(
     `Email: using a new Ethereal test inbox (${account.user} / ${account.pass}).\n` +
       '       To keep the same inbox, put these in server/.env as SMTP_HOST=smtp.ethereal.email, SMTP_USER and SMTP_PASS.',
   );
@@ -57,6 +58,6 @@ export async function sendTicketEmail(orderId) {
   // Only Ethereal messages have a preview URL; for a real SMTP server this is false.
   const previewUrl = nodemailer.getTestMessageUrl(info);
   if (previewUrl) {
-    console.log(`Email: tickets sent to ${order.buyerEmail}. Preview: ${previewUrl}`);
+    logger.info(`Email: tickets sent to ${order.buyerEmail}. Preview: ${previewUrl}`);
   }
 }

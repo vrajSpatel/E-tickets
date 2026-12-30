@@ -1,4 +1,5 @@
 import { rateLimit } from 'express-rate-limit';
+import { config } from '../config.js';
 import { HttpError } from '../utils/httpError.js';
 
 // Rate limits count requests per IP address in a time window. Once the limit is
@@ -41,6 +42,6 @@ export const registerLimiter = createLimiter({
 // every ticket of an event or flooding inboxes with ticket emails.
 export const purchaseLimiter = createLimiter({
   minutes: 15,
-  limit: 20,
+  limit: config.purchaseLimit,
   message: 'Too many orders from your network. Please wait a few minutes and try again.',
 });

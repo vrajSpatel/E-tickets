@@ -20,3 +20,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# kind and helm, downloaded by chaos-day.bat
+.tools/

@@ -1,0 +1,14 @@
+global:
+  nodeSelector: { node-role.kubernetes.io/control-plane: "" }
+  tolerations: [{ key: node-role.kubernetes.io/control-plane, operator: Exists }]
+configs:
+  params:
+    server.insecure: true # plain HTTP, the port is bound to 127.0.0.1
+  cm:
+    timeout.reconciliation: 30s # check git every 30 seconds instead of 3 minutes
+    timeout.reconciliation.jitter: 0s
+server:
+  service: { type: NodePort, nodePortHttp: 30081 }
+dex: { enabled: false }
+notifications: { enabled: false }
+applicationSet: { replicas: 0 }

@@ -32,6 +32,13 @@ const envSchema = z
     // "true"/"false" (also 1/0, yes/no), turned into a real boolean. A plain
     // `if (process.env.DEMO_MODE)` would be true even for the string "false".
     DEMO_MODE: z.stringbool('must be true or false').default(false),
+    // Off in tests and load tests, which would otherwise send thousands of emails
+    EMAIL_ENABLED: z.stringbool('must be true or false').default(true),
+    // Orders allowed per IP address every 15 minutes
+    PURCHASE_LIMIT: z.coerce.number('must be a number').int().min(1).default(20),
+    LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
+    // How long to keep serving after SIGTERM (see shutdown.js)
+    SHUTDOWN_DELAY_MS: z.coerce.number('must be a number').int().min(0).default(0),
   })
   // The placeholder secrets from .env.example let a fresh clone run straight away
   // in development. In production they would be public knowledge, so refuse them.
@@ -69,6 +76,7 @@ export const config = {
   // The site's public address, used to build links in emails
   appUrl: env.APP_URL,
   email: {
+    enabled: env.EMAIL_ENABLED,
     from: env.EMAIL_FROM,
     // When SMTP_HOST is not set, a free Ethereal test inbox is used (see emailService.js)
     smtpHost: env.SMTP_HOST,
@@ -78,4 +86,7 @@ export const config = {
   },
   // Offer the demo organizer's login on the login page (see utils/demoAccount.js)
   demoMode: env.DEMO_MODE,
+  purchaseLimit: env.PURCHASE_LIMIT,
+  logLevel: env.LOG_LEVEL,
+  shutdownDelayMs: env.SHUTDOWN_DELAY_MS,
 };

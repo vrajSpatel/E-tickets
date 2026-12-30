@@ -1,0 +1,12 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: chaos-day
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30080, hostPort: 8088, listenAddress: 127.0.0.1 } # app
+      - { containerPort: 30030, hostPort: 3030, listenAddress: 127.0.0.1 } # Grafana
+      - { containerPort: 30090, hostPort: 9095, listenAddress: 127.0.0.1 } # Prometheus
+      - { containerPort: 30081, hostPort: 8089, listenAddress: 127.0.0.1 } # Argo CD
+  - role: worker
+  - role: worker

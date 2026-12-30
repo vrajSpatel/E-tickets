@@ -1,0 +1,32 @@
+# kube-prometheus-stack. Everything that watches the experiments runs on the
+# control-plane node, so draining a worker doesn't also take out the graphs.
+grafana:
+  adminPassword: chaos-day # local only, the port is bound to 127.0.0.1
+  defaultDashboardsEnabled: false
+  service: { type: NodePort, nodePort: 30030 }
+  nodeSelector: &node { node-role.kubernetes.io/control-plane: "" }
+  tolerations: &tolerate [{ key: node-role.kubernetes.io/control-plane, operator: Exists }]
+prometheus:
+  service: { type: NodePort, nodePort: 30090 }
+  prometheusSpec:
+    nodeSelector: *node
+    tolerations: *tolerate
+    retention: 2d
+    # Pick up the ServiceMonitor and rules that the app's own chart creates
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+alertmanager:
+  alertmanagerSpec:
+    nodeSelector: *node
+    tolerations: *tolerate
+prometheusOperator:
+  nodeSelector: *node
+  tolerations: *tolerate
+kube-state-metrics:
+  nodeSelector: *node
+  tolerations: *tolerate
+# kind doesn't expose these control plane parts, so their alerts would always fire
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeEtcd: { enabled: false }
+kubeProxy: { enabled: false }

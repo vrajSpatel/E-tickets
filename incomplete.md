@@ -69,35 +69,20 @@ Buyer          Our client            Our server                         Stripe
 - The same `checkout.session.completed` event delivered twice creates the tickets only once.
 - An expired session cancels a pending order and returns its tickets exactly once, and does nothing to a paid order.
 
-## Proof tests and CI (Step 10, skipped)
+## Tests still to add
 
-The two concurrency guarantees and the signature check were each verified by hand during the build: 20 simultaneous purchases with 3 tickets left gave exactly 3 orders; scanning a ticket twice gave "valid", then "already used"; 5 simultaneous scans of one ticket gave 1 "valid" and 4 "already used"; tampered codes were rejected. Nothing checks them automatically yet, so a future change could break them silently.
+[server/tests](server/tests) covers overselling, failed purchases, completing an order twice, metrics, health checks and graceful shutdown, and CI runs it on every push. Still checked only by hand:
 
-### The tests to write
+1. **Single use:** buy one ticket, log in as the organizer, `POST /api/organizer/checkin` with its code twice: `result: 'valid'`, then `result: 'used'`.
+2. **Tampered QR code:** change one character of the signature (and, separately, swap in another ticket's id): `result: 'invalid'`, and no ticket changes status.
 
-With Jest, Supertest and mongodb-memory-server (all listed in the spec, as dev dependencies of `server`):
+## Orders cut off half way
 
-1. **No overselling:** create a published event with 5 tickets left, send 20 `POST /api/orders` requests at once with `Promise.all`, and expect exactly 5 answers of `201` and 15 of `409`, `ticketsAvailable` at 0, and 5 tickets in the database.
-2. **Single use:** buy one ticket, log in as the organizer, `POST /api/organizer/checkin` with its code twice: `result: 'valid'`, then `result: 'used'`.
-3. **Tampered QR code:** change one character of the signature (and, separately, swap in another ticket's id): `result: 'invalid'`, and no ticket changes status.
+`fulfillOrder` creates the tickets first and marks the order `paid` second, so a crash can't leave a paid order without tickets (it could before: the Chaos Day database experiment produced two of them, see [docs/chaos-report.md](docs/chaos-report.md)).
 
-### Things to handle
+What can still happen: if the server dies between reserving seats and finishing the order, the order stays `pending` and its seats stay reserved. That never oversells, but those seats can't be sold.
 
-- **Supertest needs the app without a port:** [server/src/app.js](server/src/app.js) already exports `createApp()` for exactly this. Connect Mongoose to `MongoMemoryServer.create()`'s `getUri()` in `beforeAll`, and stop both in `afterAll`.
-- **Config is validated on import:** set `NODE_ENV=test` and two 32+ character secrets before anything imports `config.js` (a Jest `setupFiles` script, or the `env` of the npm script).
-- **Rate limits:** the purchase limit is 20 per 15 minutes per IP, and every Supertest request comes from the same IP. Skip the limiters when `NODE_ENV=test` (express-rate-limit's `skip` option), or the 20-request test sits exactly at the limit and later tests get 429s.
-- **Emails:** a purchase sends the ticket email in the background, which would try to reach Ethereal over the network. Skip sending when `NODE_ENV=test`, or mock `emailService.js`.
-- **ES modules:** the server uses `import`/`export`. Jest runs ES modules with `NODE_OPTIONS=--experimental-vm-modules`, for example `"test": "node --experimental-vm-modules ../node_modules/jest/bin/jest.js"` in `server/package.json`.
-
-### CI with GitHub Actions
-
-A workflow in `.github/workflows/test.yml` that runs on every push: check out the code, set up Node 22 with npm caching, `npm ci`, then `npm test -w server` with `NODE_ENV=test` and dummy secrets set as `env`. mongodb-memory-server downloads a MongoDB binary on the first run, so cache its folder (`~/.cache/mongodb-binaries`) to keep the runs fast. Check the current major versions of `actions/checkout` and `actions/setup-node` when writing it.
-
-## fulfillOrder's two writes aren't in a transaction
-
-`fulfillOrder` first marks the order `paid`, then inserts its tickets. If the server crashed between those two writes, the order would be paid with no tickets, and calling `fulfillOrder` again wouldn't fix it (the order is no longer `pending`). Duplicate tickets are still impossible: the unique index on `{ order, number }` guarantees that.
-
-To do: run MongoDB as a replica set (MongoDB Atlas always is; locally, `mongod --replSet`) and wrap both writes in a transaction (`mongoose.startSession()` + `session.withTransaction(...)`), so they succeed or fail together. A simpler alternative is a small repair job that finds paid orders with fewer tickets than `quantity` and inserts the missing numbers (safe thanks to the unique index).
+To do: a small job that cancels orders that have been `pending` for more than a few minutes, deletes their tickets and gives the seats back.
 
 ## Reliable email delivery
 

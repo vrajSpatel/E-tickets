@@ -1,0 +1,65 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: api
+spec:
+  selector:
+    matchLabels: { app: api }
+  endpoints:
+    - { port: http, interval: 5s }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: e-tickets-dashboard
+  labels: { grafana_dashboard: "1" } # Grafana loads every ConfigMap with this label
+data:
+  e-tickets.json: |-
+    {{- .Files.Get "dashboards/e-tickets.json" | nindent 4 }}
+---
+# SLOs over 30 minutes: 99.5% of purchase requests succeed, and p95 stays under 300 ms.
+# "Sold out" (409) is a correct answer, so only 5xx counts as a failure.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: e-tickets
+spec:
+  groups:
+    - name: e-tickets-slo
+      interval: 15s
+      rules:
+        {{- range list "1m" "5m" "30m" }}
+        - record: purchase:error_ratio:rate{{ . }}
+          expr: |
+            (sum(rate(http_requests_total{method="POST",route="/api/orders",status=~"5.."}[{{ . }}])) or vector(0))
+              / sum(rate(http_requests_total{method="POST",route="/api/orders"}[{{ . }}]))
+        {{- end }}
+        - record: purchase:latency_p95:rate30m
+          expr: |
+            histogram_quantile(0.95, sum by (le) (
+              rate(http_request_duration_seconds_bucket{method="POST",route="/api/orders"}[30m])))
+        - alert: PurchaseErrorBudgetBurn
+          # 14.4 times the allowed 0.5%: at this speed a 30-day budget is gone in two days.
+          # The short window makes the alert stop soon after the problem does.
+          expr: purchase:error_ratio:rate5m > 14.4 * 0.005 and purchase:error_ratio:rate1m > 14.4 * 0.005
+          for: 30s
+          labels: { severity: critical }
+          annotations:
+            summary: "{{`{{ $value | humanizePercentage }}`}} of purchases are failing"
+        - alert: PurchaseLatencySLO
+          expr: purchase:latency_p95:rate30m > 0.3
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "Purchase p95 is {{`{{ $value | humanizeDuration }}`}}, the target is 300 ms"
+        - alert: PodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="{{ .Release.Namespace }}"}[10m]) > 1
+          labels: { severity: warning }
+          annotations:
+            summary: "{{`{{ $labels.pod }}`}} keeps restarting"
+        - alert: ApiReplicasLow
+          expr: kube_deployment_status_replicas_available{namespace="{{ .Release.Namespace }}",deployment="api"} < 2
+          for: 30s
+          labels: { severity: critical }
+          annotations:
+            summary: "Only {{`{{ $value }}`}} API pods are ready"

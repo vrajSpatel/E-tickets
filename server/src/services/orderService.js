@@ -4,6 +4,9 @@ import { Order } from '../models/Order.js';
 import { Ticket } from '../models/Ticket.js';
 import { confirmPayment } from './paymentService.js';
 import { sendTicketEmail } from './emailService.js';
+import { config } from '../config.js';
+import { logger } from '../logger.js';
+import { purchaseConflicts, purchases, ticketsSold } from '../metrics.js';
 import { HttpError } from '../utils/httpError.js';
 
 // The whole purchase, in order:
@@ -25,7 +28,9 @@ export async function purchaseTickets({ eventId, buyerName, buyerEmail, quantity
     { returnDocument: 'after' },
   );
   if (!event) {
-    throw await explainReservationFailure(eventId);
+    const failure = await explainReservationFailure(eventId);
+    if (failure.status === 409) purchaseConflicts.inc();
+    throw failure;
   }
 
   let order;
@@ -51,43 +56,50 @@ export async function purchaseTickets({ eventId, buyerName, buyerEmail, quantity
     throw err;
   }
 
+  purchases.inc();
+  ticketsSold.inc(quantity);
+
   // The purchase is complete. The email is sent in the background: the buyer doesn't
   // wait for it, and if it fails we only log it. The tickets are already valid and on
   // the confirmation page, so an email problem must never undo the purchase.
-  if (fulfillment.created) {
+  if (fulfillment.created && config.email.enabled) {
     sendTicketEmail(order._id).catch((err) => {
-      console.error(`Email: could not send tickets for order ${order._id}:`, err.message);
+      logger.error({ orderId: order._id, reason: err.message }, 'could not send the ticket email');
     });
   }
 
   return order;
 }
 
-// The single place where an order is completed. Safe to call any number of times:
-// the atomic pending → paid update can only succeed once, and only the call that
-// wins it creates the tickets. A payment webhook will call this too, and webhooks
-// can be delivered more than once.
+// The single place where an order is completed. Safe to call any number of times: a ticket
+// that already exists is left alone, and the atomic pending → paid update can only succeed
+// once. A payment webhook will call this too, and webhooks can be delivered more than once.
+//
+// The tickets come first on purpose. If the server or the database dies between the two
+// writes, the order is still pending, so nobody ends up with a paid order and no tickets.
 export async function fulfillOrder(orderId) {
+  const pending = await Order.findOne({ _id: orderId, status: 'pending' });
+  if (pending) {
+    await Ticket.bulkWrite(
+      Array.from({ length: pending.quantity }, (_, index) => ({
+        updateOne: {
+          filter: { order: pending._id, number: index + 1 },
+          update: { $setOnInsert: { event: pending.event, holderName: pending.buyerName } },
+          upsert: true,
+        },
+      })),
+    );
+  }
+
   const order = await Order.findOneAndUpdate(
     { _id: orderId, status: 'pending' },
     { $set: { status: 'paid' } },
     { returnDocument: 'after' },
   );
+  if (order) return { order, created: true };
 
-  if (!order) {
-    // Already paid (or cancelled) by an earlier call: nothing to do.
-    return { order: await Order.findById(orderId), created: false };
-  }
-
-  const tickets = Array.from({ length: order.quantity }, (_, index) => ({
-    order: order._id,
-    event: order.event,
-    number: index + 1,
-    holderName: order.buyerName,
-  }));
-  await Ticket.insertMany(tickets);
-
-  return { order, created: true };
+  // Already paid (or cancelled) by an earlier call: nothing to do.
+  return { order: await Order.findById(orderId), created: false };
 }
 
 // Gives reserved tickets back after a failed purchase. If the order exists, it is
@@ -100,6 +112,7 @@ async function releaseReservation(eventId, quantity, orderId) {
       { $set: { status: 'cancelled' } },
     );
     if (!cancelled) return;
+    await Ticket.deleteMany({ order: orderId });
   }
   await Event.updateOne({ _id: eventId }, { $inc: { ticketsAvailable: quantity } });
 }

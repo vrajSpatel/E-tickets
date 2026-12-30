@@ -1,0 +1,4 @@
+apiVersion: v2
+name: e-tickets
+description: Event ticketing app (API, web and MongoDB) with metrics, SLO alerts and a Grafana dashboard
+version: 0.1.0

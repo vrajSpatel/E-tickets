@@ -1,4 +1,6 @@
 import { STATUS_CODES } from 'node:http';
+import mongoose from 'mongoose';
+import { dbErrors } from '../metrics.js';
 import { HttpError } from '../utils/httpError.js';
 
 // Every error response from the API has the same shape:
@@ -37,7 +39,10 @@ export function errorHandler(err, req, res, next) {
   } else {
     // Anything else is a bug. Log it in full on the server, but never send the details:
     // stack traces and database errors leak how the server works.
-    console.error(err);
+    req.log.error(err);
+    if (err instanceof mongoose.mongo.MongoError || err instanceof mongoose.Error) {
+      dbErrors.inc();
+    }
   }
 
   res.status(status).json({ error: message, fields });

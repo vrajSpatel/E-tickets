@@ -1,9 +1,13 @@
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import { pinoHttp } from 'pino-http';
 import { config } from './config.js';
+import { logger } from './logger.js';
+import { measureRequests } from './metrics.js';
 import healthRoutes from './routes/health.js';
 import authRoutes from './routes/auth.js';
 import eventRoutes from './routes/events.js';
@@ -25,6 +29,25 @@ export function createApp() {
   if (config.isProduction) {
     app.set('trust proxy', 1);
   }
+
+  // Give every request an id (or keep the one the proxy sent), log it when it finishes,
+  // and send it back so a failed request can be found in the logs.
+  app.use(
+    pinoHttp({
+      logger,
+      genReqId(req, res) {
+        const id = req.get('X-Request-Id') || randomUUID();
+        res.set('X-Request-Id', id);
+        return id;
+      },
+      serializers: {
+        req: ({ id, method, url }) => ({ id, method, url: url.split('?')[0] }), // order links carry a secret token
+        res: ({ statusCode }) => ({ statusCode }),
+      },
+      autoLogging: { ignore: (req) => ['/healthz', '/readyz', '/metrics'].includes(req.url) },
+    }),
+  );
+  app.use(measureRequests);
 
   // Security headers on every response: no MIME sniffing, no framing by other sites,
   // HTTPS-only once visited (HSTS), no X-Powered-By, and a Content Security Policy.
@@ -48,7 +71,7 @@ export function createApp() {
   // Parse the Cookie header into req.cookies (the login token lives there)
   app.use(cookieParser());
 
-  app.use('/api/health', healthRoutes);
+  app.use(healthRoutes);
   app.use('/api/auth', authRoutes);
   app.use('/api/events', eventRoutes);
   app.use('/api/organizer/events', organizerEventRoutes);
