@@ -1,5 +1,5 @@
 # The versions that should be running. CI changes these tags, Argo CD applies them.
 api:
-  tag: v2
+  tag: e8436e9db66883b56507ff130bebb2ab3b471574
 web:
-  tag: v2
+  tag: e8436e9db66883b56507ff130bebb2ab3b471574
